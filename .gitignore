@@ -1,0 +1,21 @@
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/build/
+app/.idea/
+app/*.iml
+app/pubspec.lock
+
+# Plataformas generadas con `flutter create .` (se versionan cuando se
+# personalicen; hasta entonces se regeneran)
+app/android/
+app/ios/
+app/linux/
+app/macos/
+app/windows/
+app/web/
+
+# Sistema
+.DS_Store
