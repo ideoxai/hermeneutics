@@ -45,7 +45,11 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final MicSource mic = _demoMode ? FakeMicSource() : RecordMicSource();
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SessionScreen(speakers: speakers, mic: mic),
+      builder: (_) => SessionScreen(
+        speakers: speakers,
+        mic: mic,
+        entitlements: _entitlements,
+      ),
     ));
   }
 

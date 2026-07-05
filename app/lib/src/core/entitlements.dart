@@ -24,6 +24,7 @@ class Entitlements {
   Duration? get maxSessionDuration =>
       plan == Plan.free ? const Duration(minutes: 30) : null;
 
-  /// Null means unlimited.
+  /// Null means unlimited. Enforced when persistent session history
+  /// arrives (phase 1); nothing stores sessions yet.
   int? get historyLimit => plan == Plan.free ? 5 : null;
 }

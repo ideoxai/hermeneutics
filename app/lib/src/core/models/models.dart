@@ -40,6 +40,18 @@ class TurnSegment {
   Duration get duration => end.difference(start);
 }
 
+/// Share of total talk time per speaker, in `[0, 1]`. Single definition
+/// used by both the live clock and the final report so the percentage on
+/// screen during the session can never drift from the results page.
+Map<String, double> sharesFromTalk(Map<String, Duration> talk) {
+  final total =
+      talk.values.fold<int>(0, (sum, d) => sum + d.inMilliseconds);
+  return {
+    for (final entry in talk.entries)
+      entry.key: total == 0 ? 0.0 : entry.value.inMilliseconds / total,
+  };
+}
+
 /// A sustained rise of one voice above its own baseline.
 class ToneEvent {
   final DateTime at;

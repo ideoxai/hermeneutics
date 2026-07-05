@@ -67,3 +67,27 @@ técnico del proyecto; el MVP valida el producto sin bloquearse en él.
 "Hermeneutics" es el nombre del repositorio y se usa como nombre de trabajo.
 Candidatos comerciales a decidir: **Turno**, **Palique**, **Ágora**,
 **Réplica**, **ParlaClock**. Pendiente de decisión del propietario.
+
+## D7 — Pasada de revisión y optimización (2026-07-05)
+
+Revisión formal de 8 ángulos con verificación independiente: 15 hallazgos
+confirmados y aplicados. Los cambios de comportamiento relevantes:
+
+- **Ciclo de vida**: el reloj arranca solo cuando el audio fluye (el
+  diálogo de permiso ya no cuenta como silencio); salir de la pantalla
+  durante el arranque libera el micrófono; `finish()` es idempotente
+  (doble toque en Terminar); las fuentes de micrófono tienen `dispose()`
+  real (sin fugas de grabadoras nativas entre sesiones).
+- **Métricas**: un grito continuo cuenta como **un** evento de tono (hay
+  que bajar del umbral para rearmar); los candidatos de elevación caducan
+  con la inactividad del hablante (500 ms sin frames); los toques sin voz
+  ya no crean turnos fantasma de 0 ms.
+- **Modos**: el "funcionario" exige además turnos cortos (≤ 3 s de media,
+  según la especificación) y cubre el caso de participación cero.
+- **Plan gratuito**: el límite de 30 min por sesión ahora se aplica de
+  verdad (autocierre con resultados).
+- **Audio**: el micrófono real re-ventana el PCM en tramas fijas de
+  100 ms — misma cadencia y misma detección en cualquier dispositivo.
+- **Limpieza**: umbral de voz único compartido (`kDefaultVoiceThresholdDb`),
+  cálculo de porcentajes unificado (`sharesFromTalk`), pantalla de sesión
+  generada para N interlocutores, y menos trabajo por rebuild en la UI.

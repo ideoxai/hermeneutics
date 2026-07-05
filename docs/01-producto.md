@@ -62,7 +62,7 @@ viral del producto: insignias compartibles, con copy autoirónico.
 | 🧔 **Modo cuñao** | Un interlocutor acapara ≥ 65 % del tiempo con monólogos largos. El sabelotodo de la mesa. |
 | 🤝 **Modo respeto** | Reparto equilibrado, tono estable, turnos fluidos. La conversación que todos querríamos tener. |
 | ⛪ **Modo sermón** | Un solo monólogo domina la sesión (≥ 3 min seguidos). No era una conversación, era una homilía. |
-| 🌋 **Modo bronca** | Elevaciones de tono frecuentes en ambas direcciones. Aquí ha habido chispas. |
+| 🌋 **Modo bronca** | Elevaciones de tono repetidas en ambas direcciones (o muchas de una sola voz muy desatada). Aquí ha habido chispas. |
 | 🗿 **Modo funcionario** | Un interlocutor responde con monosílabos (< 15 % del tiempo, turnos < 3 s). Ventanilla única. |
 | 🎤 **Modo mitin** | Volumen alto sostenido sin diálogo real. Faltaban las banderas. |
 

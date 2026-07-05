@@ -90,13 +90,7 @@ class SessionStats {
 
   int get totalToneEvents => toneEventCount.values.fold(0, (a, b) => a + b);
 
-  Map<String, double> get shares {
-    final total = totalTalk.inMilliseconds;
-    return {
-      for (final id in speakerIds)
-        id: total == 0 ? 0 : talkTime[id]!.inMilliseconds / total,
-    };
-  }
+  Map<String, double> get shares => sharesFromTalk(talkTime);
 
   /// Session-wide average dB weighted by talk time.
   double get overallAvgDb {

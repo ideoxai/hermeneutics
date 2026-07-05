@@ -1,3 +1,8 @@
+/// Single definition of "this frame counts as voice", shared by turn
+/// tracking and tone analysis so the two detectors can never disagree
+/// about what a voiced frame is.
+const double kDefaultVoiceThresholdDb = 45;
+
 /// Phones are not certified sound level meters: we convert dBFS from the
 /// microphone into an *estimated* dB SPL with a per-device calibration
 /// offset. Tone elevation detection is relative to each voice's own

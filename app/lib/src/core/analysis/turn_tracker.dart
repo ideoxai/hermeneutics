@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'decibel_stats.dart';
 
 /// Chess-clock logic for a conversation.
 ///
@@ -20,7 +21,7 @@ class TurnTracker {
 
   TurnTracker({
     required this.speakerIds,
-    this.voiceThresholdDb = 45,
+    this.voiceThresholdDb = kDefaultVoiceThresholdDb,
     this.autoSwitchPause = const Duration(milliseconds: 1400),
     this.autoSwitch = true,
     DateTime Function()? clock,
@@ -105,15 +106,20 @@ class TurnTracker {
     if (index == null || since == null) return;
     final end = at.isAfter(since) ? at : since;
     final id = speakerIds[index];
-    _segments.add(TurnSegment(
-      speakerId: id,
-      start: since,
-      end: end,
-      avgDb: _dbCount == 0 ? 0 : _dbSum / _dbCount,
-      peakDb: _dbPeak,
-    ));
-    _accumulated[id] =
-        (_accumulated[id] ?? Duration.zero) + end.difference(since);
+    // A tap while the clock is idle sets _lastVoicedAt with no voice; if
+    // silence follows, the auto-close would record a zero-length phantom
+    // turn that inflates turnCount. Drop turns that carried no voice.
+    if (end.isAfter(since) || _dbCount > 0) {
+      _segments.add(TurnSegment(
+        speakerId: id,
+        start: since,
+        end: end,
+        avgDb: _dbCount == 0 ? 0 : _dbSum / _dbCount,
+        peakDb: _dbPeak,
+      ));
+      _accumulated[id] =
+          (_accumulated[id] ?? Duration.zero) + end.difference(since);
+    }
     _lastClosedIndex = index;
     _activeIndex = null;
     _activeSince = null;
@@ -136,11 +142,6 @@ class TurnTracker {
       : (_sessionEnd ?? _now()).difference(_sessionStart!);
 
   /// Share of total talk time per speaker, in `[0, 1]`.
-  Map<String, double> get shares {
-    final total = totalTalk.inMilliseconds;
-    return {
-      for (final id in speakerIds)
-        id: total == 0 ? 0 : elapsed(id).inMilliseconds / total,
-    };
-  }
+  Map<String, double> get shares =>
+      sharesFromTalk({for (final id in speakerIds) id: elapsed(id)});
 }

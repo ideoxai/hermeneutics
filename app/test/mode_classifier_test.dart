@@ -68,6 +68,23 @@ void main() {
     expect(result.map((m) => m.id), contains('funcionario'));
   });
 
+  test('a completely silent participant still earns modo funcionario', () {
+    final result = classifier.classify(stats(
+      talkSeconds: {'a': 300, 'b': 0},
+      longestSeconds: {'a': 40},
+    ));
+    expect(result.map((m) => m.id), contains('funcionario'));
+  });
+
+  test('a quiet speaker with long turns is not a funcionario', () {
+    final result = classifier.classify(stats(
+      talkSeconds: {'a': 630, 'b': 90},
+      longestSeconds: {'a': 40},
+      turnsPerSpeaker: 10, // b averages 9 s per turn: quiet, not monosyllabic
+    ));
+    expect(result.map((m) => m.id), isNot(contains('funcionario')));
+  });
+
   test('a session too short for a verdict falls back to modo tertulia', () {
     final result = classifier.classify(stats(
       talkSeconds: {'a': 10, 'b': 5},

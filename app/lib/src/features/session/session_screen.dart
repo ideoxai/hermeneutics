@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../app.dart';
 import '../../core/audio/mic_source.dart';
+import '../../core/entitlements.dart';
 import '../../core/models/models.dart';
 import '../results/results_screen.dart';
 import 'session_controller.dart';
@@ -12,14 +13,23 @@ import 'session_controller.dart';
 class SessionScreen extends StatelessWidget {
   final List<Speaker> speakers;
   final MicSource mic;
+  final Entitlements entitlements;
 
-  const SessionScreen({super.key, required this.speakers, required this.mic});
+  const SessionScreen({
+    super.key,
+    required this.speakers,
+    required this.mic,
+    this.entitlements = Entitlements.free,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) =>
-          SessionController(speakers: speakers, mic: mic)..start(),
+      create: (_) => SessionController(
+        speakers: speakers,
+        mic: mic,
+        entitlements: entitlements,
+      )..start(),
       child: const _SessionView(),
     );
   }
@@ -30,13 +40,15 @@ class _SessionView extends StatelessWidget {
 
   Future<void> _finish(BuildContext context) async {
     final controller = context.read<SessionController>();
+    // Double tap on "Terminar", or auto-finish racing a manual tap.
+    if (controller.finished) return;
     final navigator = Navigator.of(context);
     final stats = await controller.finish();
+    if (!navigator.mounted) return;
     navigator.pushReplacement(MaterialPageRoute(
       builder: (_) => ResultsScreen(
         speakers: controller.speakers,
         stats: stats,
-        toneEvents: controller.toneAnalyzer.events,
       ),
     ));
   }
@@ -52,8 +64,8 @@ class _SessionView extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              'Sin permiso de micrófono no hay partida.\n'
-              'Concede el permiso o usa el modo demo.',
+              'No hay acceso al micrófono (permiso denegado u ocupado '
+              'por otra app).\nConcede el permiso o usa el modo demo.',
               textAlign: TextAlign.center,
             ),
           ),
@@ -61,14 +73,28 @@ class _SessionView extends StatelessWidget {
       );
     }
 
+    if (controller.timeLimitReached && !controller.finished) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _finish(context);
+      });
+    }
+
     final speakers = controller.speakers;
+    final panels = [
+      for (var i = 0; i < speakers.length; i++)
+        Expanded(child: _SpeakerPanel(index: i, speaker: speakers[i])),
+    ];
+    final centerBar = _CenterBar(onFinish: () => _finish(context));
+
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            Expanded(child: _SpeakerPanel(index: 0, speaker: speakers[0])),
-            _CenterBar(onFinish: () => _finish(context)),
-            Expanded(child: _SpeakerPanel(index: 1, speaker: speakers[1])),
+            panels.first,
+            // Two speakers keep the classic chess-clock layout with the
+            // meter in the middle; other counts stack panels above it.
+            if (panels.length == 2) ...[centerBar, panels.last]
+            else ...[...panels.skip(1), centerBar],
           ],
         ),
       ),
@@ -87,7 +113,7 @@ class _SpeakerPanel extends StatelessWidget {
     final controller = context.watch<SessionController>();
     final active = controller.tracker.activeSpeakerId == speaker.id;
     final elapsed = controller.tracker.elapsed(speaker.id);
-    final share = controller.tracker.shares[speaker.id] ?? 0;
+    final share = controller.sharesSnapshot[speaker.id] ?? 0;
     final color = Color(speaker.colorValue);
 
     return GestureDetector(

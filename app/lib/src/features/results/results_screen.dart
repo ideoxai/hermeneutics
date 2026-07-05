@@ -10,13 +10,11 @@ import '../../core/models/models.dart';
 class ResultsScreen extends StatelessWidget {
   final List<Speaker> speakers;
   final SessionStats stats;
-  final List<ToneEvent> toneEvents;
 
   const ResultsScreen({
     super.key,
     required this.speakers,
     required this.stats,
-    required this.toneEvents,
   });
 
   @override

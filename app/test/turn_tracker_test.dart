@@ -78,6 +78,14 @@ void main() {
     expect(t.segments.single.peakDb, greaterThanOrEqualTo(60));
   });
 
+  test('a tap with no voice afterwards leaves no phantom segment', () {
+    final t = makeTracker()..start();
+    t.tap(0); // tap while idle, nobody speaks
+    feed(t, db: 30, ms: 2000); // sustained silence auto-closes the turn
+    expect(t.segments, isEmpty);
+    expect(t.elapsed('a'), Duration.zero);
+  });
+
   test('shares of talk time sum to one', () {
     final t = makeTracker()..start();
     feed(t, db: 60, ms: 3000);

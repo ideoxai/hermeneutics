@@ -126,6 +126,7 @@ class ModeClassifier {
   final Duration sermonMonologue;
   final int broncaMinEvents;
   final double funcionarioShare;
+  final Duration funcionarioMaxAvgTurn;
   final double mitinAvgDb;
   final double respetoMaxShareFactor;
   final Duration minSessionForVerdict;
@@ -136,6 +137,7 @@ class ModeClassifier {
     this.sermonMonologue = const Duration(minutes: 3),
     this.broncaMinEvents = 4,
     this.funcionarioShare = 0.15,
+    this.funcionarioMaxAvgTurn = const Duration(seconds: 3),
     this.mitinAvgDb = 74,
     this.respetoMaxShareFactor = 1.2,
     this.minSessionForVerdict = const Duration(seconds: 30),
@@ -166,9 +168,17 @@ class ModeClassifier {
         stats.longestMonologue[topSpeaker]! >= cunaoMonologue) {
       modes.add(ModeCatalog.cunao);
     }
+    // Funcionario per spec (docs/01-producto.md §4): barely speaks AND in
+    // short turns. Zero talk time is the most extreme case and qualifies;
+    // a quiet person who gave one long answer does not.
     if (stats.sessionDuration >= const Duration(minutes: 2) &&
-        stats.speakerIds.any((id) =>
-            shares[id]! > 0 && shares[id]! <= funcionarioShare)) {
+        stats.speakerIds.any((id) {
+          if (shares[id]! > funcionarioShare) return false;
+          final turns = stats.turnCount[id]!;
+          final avgTurnMs =
+              turns == 0 ? 0 : stats.talkTime[id]!.inMilliseconds / turns;
+          return avgTurnMs <= funcionarioMaxAvgTurn.inMilliseconds;
+        })) {
       modes.add(ModeCatalog.funcionario);
     }
     final speakersWithEvents =

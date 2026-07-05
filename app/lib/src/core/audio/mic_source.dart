@@ -7,11 +7,17 @@ import '../models/models.dart';
 /// frames. In the free plan this is all we ever take from the mic — audio
 /// is never written to disk or uploaded.
 abstract class MicSource {
-  /// Starts capture. Returns false if permission was denied.
+  /// Starts capture. Returns false if permission was denied. May throw on
+  /// platform errors (recorder busy); callers must handle both.
   Future<bool> start();
 
   Future<void> stop();
 
+  /// Releases the underlying platform resources. The source cannot be
+  /// reused afterwards. Owners must call this exactly once per session.
+  Future<void> dispose();
+
+  /// Single-subscription: one session, one listener.
   Stream<AmplitudeFrame> get frames;
 }
 
@@ -21,7 +27,8 @@ abstract class MicSource {
 class FakeMicSource implements MicSource {
   final Duration interval;
   final math.Random _random;
-  final _controller = StreamController<AmplitudeFrame>.broadcast();
+  late final StreamController<AmplitudeFrame> _controller =
+      StreamController<AmplitudeFrame>(onCancel: stop);
   Timer? _timer;
 
   bool _speaking = false;
@@ -47,6 +54,16 @@ class FakeMicSource implements MicSource {
     _timer = null;
   }
 
+  bool _disposed = false;
+
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+    await stop();
+    await _controller.close();
+  }
+
   void _tick() {
     if (_phaseTicksLeft <= 0) _nextPhase();
     _phaseTicksLeft--;
@@ -54,7 +71,9 @@ class FakeMicSource implements MicSource {
     final target = _speaking ? (_shouting ? -12.0 : -30.0) : -70.0;
     _dbfs += (target - _dbfs) * 0.4 + (_random.nextDouble() - 0.5) * 6;
     _dbfs = _dbfs.clamp(-90.0, 0.0);
-    _controller.add(AmplitudeFrame(at: DateTime.now(), dbfs: _dbfs));
+    if (!_controller.isClosed) {
+      _controller.add(AmplitudeFrame(at: DateTime.now(), dbfs: _dbfs));
+    }
   }
 
   void _nextPhase() {

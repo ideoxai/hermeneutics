@@ -60,10 +60,26 @@ void main() {
     expect(a.events.single.speakerId, 'a');
   });
 
-  test('cooldown prevents duplicate events for one shouting spell', () {
+  test('one continuous shout emits a single event even past the cooldown',
+      () {
     final a = makeAnalyzer();
     feed(a, 'a', 60, 3000);
-    feed(a, 'a', 78, 4000); // long spell, still within cooldown
+    feed(a, 'a', 78, 10000); // 10 s non-stop, longer than the 6 s cooldown
+    expect(a.events, hasLength(1));
+    feed(a, 'a', 60, 500); // calms down: the spell is over
+    feed(a, 'a', 78, 1000); // a NEW spell fires a second event
+    expect(a.events, hasLength(2));
+  });
+
+  test('a stale candidate does not fire instantly when the speaker returns',
+      () {
+    final a = makeAnalyzer();
+    feed(a, 'a', 60, 3000); // baseline
+    feed(a, 'a', 75, 300); // candidate armed, then the speaker loses the turn
+    now = now.add(const Duration(seconds: 30)); // inactive: no frames arrive
+    feed(a, 'a', 75, 300); // back and loud: sustain must restart from zero
+    expect(a.events, isEmpty);
+    feed(a, 'a', 75, 500); // now the sustain window is genuinely met
     expect(a.events, hasLength(1));
   });
 }
